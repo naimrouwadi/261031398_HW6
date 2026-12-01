@@ -2,16 +2,13 @@
 
 from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
-from datetime import datetime, timezone
 from importlib.metadata import version
 from pathlib import Path
-from time import perf_counter
-import csv
+from hw6_history import save_history
 import hashlib
 import json
 import os
 import platform
-import re
 import shutil
 import subprocess
 import sys
@@ -20,44 +17,6 @@ import tempfile
 
 BASE = Path(__file__).resolve().parent
 CASES = ("beta", "gamma", "inner", "solver")
-
-
-def subproblem_spans(log_path):
-    """Read the start and finish times for each subproblem at every sweep."""
-    entries = re.compile(
-        r"^(\S+ \S+) Coordination iteration # (\d+): (running|completed) subproblem (\d+)$"
-    )
-    spans = {i: {} for i in range(1, 5)}
-    starts = {}
-    for line in log_path.read_text(encoding="utf-8").splitlines():
-        match = entries.match(line.strip())
-        if match:
-            timestamp, iteration, event, subproblem = match.groups()
-            instant = datetime.fromisoformat(timestamp.replace(",", "."))
-            key = (iteration, subproblem)
-            if event == "running":
-                starts[key] = instant
-            else:
-                spans[int(subproblem)][int(iteration) + 1] = (starts.pop(key), instant)
-    return spans
-
-
-def subproblem_seconds(spans):
-    """Sum elapsed seconds across all sweeps of each subproblem."""
-    return {
-        f"sp{sp}": round(sum((end - start).total_seconds() for start, end in sweeps.values()), 3)
-        for sp, sweeps in spans.items()
-    }
-
-
-def write_sp2_timing(path, spans):
-    """Save the per-sweep propulsion timestamps for the current trial."""
-    with path.open("w", encoding="utf-8", newline="") as stream:
-        writer = csv.writer(stream)
-        writer.writerow(["sweep", "start_local", "end_local", "elapsed_seconds"])
-        for sweep, (start, end) in sorted(spans.items()):
-            writer.writerow([sweep, start.isoformat(timespec="milliseconds"),
-                             end.isoformat(timespec="milliseconds"), f"{(end - start).total_seconds():.3f}"])
 
 
 def case_config(case):
@@ -94,7 +53,6 @@ def run_case(case):
     destination = BASE / "results/q4" / case
     destination.mkdir(parents=True, exist_ok=True)
     scratch = Path(tempfile.mkdtemp(prefix=f"hw6-q4-{case}-", dir=os.environ.get("HW6_SCRATCH_ROOT")))
-    started = datetime.now(timezone.utc).isoformat()
     (destination / "run_location.txt").write_text(str(scratch), encoding="utf-8")
     # Some lower-level solvers also write files relative to the current directory.
     os.chdir(scratch)
@@ -102,12 +60,9 @@ def run_case(case):
     model.write_text(yaml.safe_dump(config, sort_keys=False), encoding="utf-8")
     print(f"{case}: starting in {scratch}", flush=True)
     reset_calls()
-    start_clock = perf_counter()
     session, result = run_sbj(str(model), str(scratch))
-    elapsed_seconds = perf_counter() - start_clock
     call_counts = dict(CALLS)
     history = Path(result.post_dir) / "Coordination_history.out"
-    spans = subproblem_spans(history.with_name("DMDO.log"))
     copy_values = copies(session)
     final_design = design(session)
     sp1 = {k: v for k, owner, v in copy_values if owner == 1}
@@ -116,8 +71,6 @@ def run_case(case):
     physical["g_range"] = 1.0 - physical["range"] / 2000.0
     summary = {
         "case": case,
-        "started_utc": started,
-        "elapsed_seconds": elapsed_seconds,
         "python_version": platform.python_version(),
         "platform": platform.system(),
         "versions": {p: version(p) for p in ("DMDO", "OMADS", "numpy", "scipy", "torch", "samplerslib")},
@@ -128,18 +81,16 @@ def run_case(case):
         "sp1": {"Wt": float(wt), "range": float(rng), "g_range": 1.0 - float(rng) / 2000.0},
         "mda": physical,
         "calls_during_optimization": call_counts,
-        "subproblem_seconds": subproblem_seconds(spans),
         "design": final_design,
         "copies": copy_values,
     }
-    shutil.copyfile(history, destination / history.name)
+    save_history(history, destination / history.name)
     shutil.copyfile(model, destination / "case.yaml")
-    write_sp2_timing(destination / "sp2_durations.csv", spans[2])
     staged = destination / "summary.tmp"
     staged.write_text(json.dumps(summary, indent=2), encoding="utf-8")
     staged.replace(destination / "summary.json")
     (destination / "run_location.txt").unlink(missing_ok=True)
-    print(f"{case}: {result.stop_reason}, {result.iterations} sweeps, {elapsed_seconds:.2f} seconds", flush=True)
+    print(f"{case}: {result.stop_reason}, {result.iterations} sweeps", flush=True)
 
 
 def run_all():

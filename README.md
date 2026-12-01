@@ -20,6 +20,4 @@ The aircraft model (SP1) estimated 33,677.01 lb and 1,999.999442 nm. When all fo
 
 Only the SLSQP propulsion run met all 78 physical constraints. It had 1.41 nm of range to spare. It also had the smallest mismatch between the models, but all five runs ended above the target of 0.000001.
 
-Across the first 60 propulsion solves, MADS took 56.714 s and SLSQP took 3.889 s. These times cover only the propulsion step. [Saved timing data](results/q4/sp2_timing.csv)
-
 Each run links to its final values and iteration history. The four changed runs also include their solver settings.

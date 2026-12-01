@@ -1,7 +1,5 @@
 {
   "case": "gamma",
-  "started_utc": "2026-11-26T05:38:18.913097+00:00",
-  "elapsed_seconds": 4453.165421699989,
   "python_version": "3.12.10",
   "platform": "Windows",
   "versions": {
@@ -387,11 +385,5 @@
       3,
       -0.004436914013023645
     ]
-  ],
-  "subproblem_seconds": {
-    "sp1": 216.169,
-    "sp2": 453.384,
-    "sp3": 266.049,
-    "sp4": 3432.531
-  }
+  ]
 }

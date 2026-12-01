@@ -1,7 +1,5 @@
 {
   "case": "inner",
-  "started_utc": "2026-11-26T05:38:18.912098+00:00",
-  "elapsed_seconds": 4151.827253899988,
   "python_version": "3.12.10",
   "platform": "Windows",
   "versions": {
@@ -387,11 +385,5 @@
       3,
       -0.004192856731145246
     ]
-  ],
-  "subproblem_seconds": {
-    "sp1": 166.56,
-    "sp2": 264.206,
-    "sp3": 302.783,
-    "sp4": 3341.362
-  }
+  ]
 }

@@ -1,7 +1,5 @@
 {
   "case": "solver",
-  "started_utc": "2026-11-26T05:38:18.912098+00:00",
-  "elapsed_seconds": 4680.1717804999935,
   "python_version": "3.12.10",
   "platform": "Windows",
   "versions": {
